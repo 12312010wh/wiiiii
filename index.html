@@ -47,10 +47,10 @@ async function upload(file) {
 function sender() {
   el("h1", { textContent: "سيب لها هدية 🎁" });
   const box = title => { const s = el("section"); el("h3", { textContent: title }, s); return s; };
-  const name = el("input", { placeholder: "اسمك (لازم)" }, box("اسمك 😎"));
+  const name = el("input", { placeholder: "اسمك (لازم)" }, box("اسمك "));
   const nb = name.parentElement;
-  const word = el("input", { placeholder: "كلمة سر ليك (افتكرها علشان تشوف هي كتبتلك إيه)" }, nb);
-  const see = el("button", { textContent: "شوف هي كتبتلك إيه" }, nb);
+  const word = el("input", { placeholder: "كلمة سر ليك (افتكروها علشان تشوفوا هي كتبتلكو إيه)" }, nb);
+  const see = el("button", { textContent: "شوفي هي كتبتلك إيه" }, nb);
   const reply = el("p", { className: "t", hidden: true }, nb);
   see.onclick = async () => {
     if (!ready || !name.value.trim() || !word.value.trim()) return alert("اكتب اسمك وكلمة السر بتاعتك.");
@@ -97,14 +97,14 @@ function sender() {
     if (!msg.value.trim() && !list.length && !yt.length && !voice) return status.textContent = "ضيف حاجة واحدة على الأقل.";
     if (yt.some(u => !ytId(u))) return status.textContent = "فيه لينك يوتيوب مش مظبوط.";
     if (list.some(f => f.size > 50e6)) return status.textContent = "فيه ملف أكبر من 50 ميجا، قصّره أو حطه يوتيوب.";
-    send.disabled = true; status.textContent = "بيترفع... ما تقفلش الصفحة.";
+    send.disabled = true; status.textContent = "بيترفع... بدون غياء متقفلوش الصفحه🙃.";
     try {
       const media = [];
       for (const f of list) media.push(await upload(f));
       const data = { msg: msg.value.trim(), media, yt, voice: voice ? (await upload(voice)).url : null, key: keyOf(name.value, word.value) };
       const { error } = await sb.from("gifts").insert({ name: name.value.trim(), data });
       if (error) throw error;
-      app.textContent = ""; el("h1", { textContent: "هديتك وصلت، شكرًا! 🥹💖" });
+      app.textContent = ""; el("h1", { textConten: "الهديه وصلت يا هبله(كلكوا هبل كدا كدا 🙃)" });
     } catch (e) { send.disabled = false; status.textContent = "محصلش إرسال، جرّب تاني. " + e.message; }
   };
 }
@@ -130,7 +130,7 @@ function viewer() {
 }
 
 function home(people) {
-  app.textContent = ""; el("h1", { textContent: "الناس اللي بتحبك 🥰🐥" });
+  app.textContent = ""; el("h1", { textContent: "احنا بنحبك اوي🐥" });
   Object.keys(people).forEach(n => el("button", { textContent: "🧸 " + n, onclick: () => person(n, people) }));
 }
 
@@ -178,7 +178,7 @@ async function wishes(all, out) {
   };
 }
 
-location.hash === "#her" ? viewer() : sender();
+location.hash === "#wiam" ? viewer() : sender();
 onhashchange = () => location.reload();
 </script>
 </body>
