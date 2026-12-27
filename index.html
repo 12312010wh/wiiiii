@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>هدية عيد ميلادك</title>
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fff5f8;color:#5a2a40;font:17px/1.7 Tajawal,sans-serif}
+main{max-width:560px;margin:auto;padding:24px 16px}
+h1{font:44px/1.2 Lalezar,sans-serif;color:#c2306a;margin:0 0 16px}
+section{border-top:2px dashed #f6b8cf;padding:14px 0}
+h3{margin:0 0 8px;color:#b83268}
+input,textarea{border-radius:10px;box-sizing:border-box;width:100%;padding:12px;margin:4px 0;background:#fff;border:2px solid #f9cddd;color:#5a2a40;font:inherit}
+button{font:700 17px Tajawal,sans-serif;background:#ffc2d6;color:#5a2a40;border:0;border-radius:99px;padding:10px 20px;margin:4px;cursor:pointer}
+button.on{background:#b83268;color:#fff}
+img,video,iframe,audio{width:100%;margin:6px 0;border:0;border-radius:12px}
+iframe{aspect-ratio:16/9}
+p.t{white-space:pre-wrap;background:#ffe6ee;padding:14px;border-radius:12px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// ===== حط بيانات Supabase هنا =====
+const URL_ = "https://btdbqbnbcfumrvgwfoyx.supabase.co";
+const KEY = "sb_publishable_Wntr6wCfHbdpFQNyqSliVw_n0bVLyCl";
+// ===================================
+const T = "حاجات نفسكوا تعملوها سوا";
+const keyOf = (n, w) => (n.trim() + "_" + w.trim()).replaceAll("/", "-");
+const app = document.getElementById("app");
+const el = (tag, props = {}, parent = app) => parent.appendChild(Object.assign(document.createElement(tag), props));
+const ready = URL_.startsWith("https://");
+const sb = ready ? supabase.createClient(URL_, KEY) : null;
+const getWish = async k => { const { data, error } = await sb.rpc("get_wish", { k }); if (error) throw error; return data || ""; };
+const ytId = u => (u.match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/) || [])[1];
+
+async function upload(file) {
+  const ext = (file.name || "").split(".").pop() || (file.type.includes("mp4") ? "m4a" : "webm");
+  const path = crypto.randomUUID() + "." + ext;
+  const { error } = await sb.storage.from("gifts").upload(path, file, { contentType: file.type });
+  if (error) throw error;
+  return { url: sb.storage.from("gifts").getPublicUrl(path).data.publicUrl, type: file.type };
+}
+
+function sender() {
+  el("h1", { textContent: "سيب لها هدية 🎁" });
+  const box = title => { const s = el("section"); el("h3", { textContent: title }, s); return s; };
+  const name = el("input", { placeholder: "اسمك (لازم)" }, box("اسمك 😎"));
+  const nb = name.parentElement;
+  const word = el("input", { placeholder: "كلمة سر ليك (افتكرها علشان تشوف هي كتبتلك إيه)" }, nb);
+  const see = el("button", { textContent: "شوف هي كتبتلك إيه" }, nb);
+  const reply = el("p", { className: "t", hidden: true }, nb);
+  see.onclick = async () => {
+    if (!ready || !name.value.trim() || !word.value.trim()) return alert("اكتب اسمك وكلمة السر بتاعتك.");
+    try {
+      const w = await getWish(keyOf(name.value, word.value));
+      reply.textContent = w ? T + ":\n" + w : "لسه ما كتبتش، أو الاسم أو كلمة السر مختلفين.";
+    } catch { reply.textContent = "فيه مشكلة في الاتصال، جرّب تاني."; }
+    reply.hidden = false;
+  };
+  el("p", { textContent: "اختار اللي تحبه من اللي تحت، ولو حاجة واحدة بس كفاية." });
+  const msg = el("textarea", { rows: 4 }, box("رسالة 💌"));
+  const files = el("input", { type: "file", multiple: true, accept: "image/*,video/*" }, box("صور وفيديوهات 📸🤪"));
+  const ys = box("لينكات يوتيوب 🎶");
+  const links = [1, 2, 3].map(i => el("input", { type: "url", placeholder: "لينك " + i, dir: "ltr" }, ys));
+  const vs = box("فويس 🎤🐣");
+  const rec = el("button", { textContent: "ابدأ التسجيل" }, vs);
+  const player = el("audio", { controls: true, hidden: true }, vs);
+  let recorder, voice;
+  rec.onclick = async () => {
+    if (!word.value.trim()) return status.textContent = "اكتب كلمة سر ليك.";
+    if (recorder?.state === "recording") return recorder.stop();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const type = MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : "audio/webm";
+      const chunks = [];
+      recorder = new MediaRecorder(stream, { mimeType: type });
+      recorder.ondataavailable = e => chunks.push(e.data);
+      recorder.onstop = () => {
+        stream.getTracks().forEach(t => t.stop());
+        voice = new Blob(chunks, { type });
+        player.src = URL.createObjectURL(voice); player.hidden = false;
+        rec.textContent = "سجّل من الأول";
+      };
+      recorder.start(); rec.textContent = "وقّف التسجيل";
+    } catch { alert("اسمح للموقع يستخدم المايك، وافتح اللينك من Chrome أو Safari."); }
+  };
+  const send = el("button", { textContent: "ابعت الهدية 🚀" });
+  const status = el("p");
+  send.onclick = async () => {
+    const list = [...files.files], yt = links.map(i => i.value.trim()).filter(Boolean);
+    if (!ready) return status.textContent = "الموقع لسه متوصلش بقاعدة البيانات.";
+    if (!name.value.trim()) return status.textContent = "اكتب اسمك الأول.";
+    if (recorder?.state === "recording") return status.textContent = "وقّف التسجيل الأول.";
+    if (!msg.value.trim() && !list.length && !yt.length && !voice) return status.textContent = "ضيف حاجة واحدة على الأقل.";
+    if (yt.some(u => !ytId(u))) return status.textContent = "فيه لينك يوتيوب مش مظبوط.";
+    if (list.some(f => f.size > 50e6)) return status.textContent = "فيه ملف أكبر من 50 ميجا، قصّره أو حطه يوتيوب.";
+    send.disabled = true; status.textContent = "بيترفع... ما تقفلش الصفحة.";
+    try {
+      const media = [];
+      for (const f of list) media.push(await upload(f));
+      const data = { msg: msg.value.trim(), media, yt, voice: voice ? (await upload(voice)).url : null, key: keyOf(name.value, word.value) };
+      const { error } = await sb.from("gifts").insert({ name: name.value.trim(), data });
+      if (error) throw error;
+      app.textContent = ""; el("h1", { textContent: "هديتك وصلت، شكرًا! 🥹💖" });
+    } catch (e) { send.disabled = false; status.textContent = "محصلش إرسال، جرّب تاني. " + e.message; }
+  };
+}
+
+function viewer() {
+  el("h1", { textContent: "كل سنة وانتي طيبهععع" });
+  const open = el("button", { textContent: "افتحي الهدية 🎀" });
+  const status = el("p");
+  open.onclick = async () => {
+    if (!ready) return status.textContent = "الموقع لسه متوصلش بقاعدة البيانات.";
+    let data;
+    try {
+      status.textContent = "لحظة...";
+      const res = await sb.from("gifts").select("name,data").order("id");
+      if (res.error) throw res.error;
+      data = res.data;
+    } catch { return status.textContent = "فيه مشكلة في الاتصال، جرّبي تاني."; }
+    if (!data.length) return status.textContent = "لسه مفيش هدايا.";
+    const people = {};
+    data.forEach(r => (people[r.name] ||= []).push(r.data));
+    home(people);
+  };
+}
+
+function home(people) {
+  app.textContent = ""; el("h1", { textContent: "الناس اللي بتحبك 🥰🐥" });
+  Object.keys(people).forEach(n => el("button", { textContent: "🧸 " + n, onclick: () => person(n, people) }));
+}
+
+function person(n, people) {
+  app.textContent = "";
+  el("button", { textContent: "رجوع للأسماء", onclick: () => home(people) });
+  el("h1", { textContent: n });
+  const all = people[n], nav = el("div"), out = el("div");
+  const text = t => t && el("p", { className: "t", textContent: t }, out);
+  const tabs = {
+    "الرسالة": d => text(d.msg),
+    "الصور والفيديو": d => d.media.forEach(m => el(m.type.startsWith("video") ? "video" : "img", { src: m.url, controls: true, playsInline: true }, out)),
+    "يوتيوب": d => d.yt.forEach(u => ytId(u) && el("iframe", { src: "https://www.youtube.com/embed/" + ytId(u), allowFullscreen: true }, out)),
+    "الفويس": d => d.voice && el("audio", { src: d.voice, controls: true }, out),
+    [T]: null
+  };
+  Object.entries(tabs).forEach(([label, draw]) => {
+    const b = el("button", { textContent: label }, nav);
+    b.onclick = () => {
+      [...nav.children].forEach(x => x.className = ""); b.className = "on";
+      out.textContent = ""; if (label === T) return wishes(all, out);
+      all.forEach(draw);
+      if (!out.children.length) text("مفيش حاجة هنا.");
+    };
+  });
+  nav.firstChild.click();
+}
+
+async function wishes(all, out) {
+  const keys = [...new Set(all.map(d => d.key))];
+  const box = el("textarea", { rows: 5, placeholder: "اكتبي " + T, disabled: true }, out);
+  const save = el("button", { textContent: "احفظي", disabled: true }, out);
+  try {
+    box.value = await getWish(keys[0]);
+    box.disabled = save.disabled = false;
+  } catch { box.placeholder = "فيه مشكلة في الاتصال، دوسي على التبويب تاني."; }
+  save.onclick = async () => {
+    try {
+      for (const k of keys) {
+        const { error } = await sb.rpc("set_wish", { k, t: box.value.trim() });
+        if (error) throw error;
+      }
+      save.textContent = "اتحفظ";
+    } catch { save.textContent = "محصلش حفظ، جرّبي تاني"; }
+  };
+}
+
+location.hash === "#her" ? viewer() : sender();
+onhashchange = () => location.reload();
+</script>
+</body>
+</html>
