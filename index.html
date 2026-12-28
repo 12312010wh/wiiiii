@@ -17,6 +17,9 @@ button.on{background:#b83268;color:#fff}
 img,video,iframe,audio{width:100%;margin:6px 0;border:0;border-radius:12px}
 iframe{aspect-ratio:16/9}
 p.t{white-space:pre-wrap;background:#ffe6ee;padding:14px;border-radius:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin:12px 0}
+.grid button{aspect-ratio:1;margin:0;border-radius:18px;overflow-wrap:anywhere}
+.grid figure{margin:0}.grid figure img,.grid figure video{aspect-ratio:1;object-fit:cover}
 </style>
 </head>
 <body>
@@ -24,8 +27,8 @@ p.t{white-space:pre-wrap;background:#ffe6ee;padding:14px;border-radius:12px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 // ===== حط بيانات Supabase هنا =====
-const URL_ = "https://btdbqbnbcfumrvgwfoyx.supabase.co";
-const KEY = "sb_publishable_Wntr6wCfHbdpFQNyqSliVw_n0bVLyCl";
+const URL_ = "PUT_PROJECT_URL";
+const KEY = "PUT_PUBLISHABLE_KEY";
 // ===================================
 const T = "حاجات نفسكوا تعملوها سوا";
 const keyOf = (n, w) => (n.trim() + "_" + w.trim()).replaceAll("/", "-");
@@ -45,32 +48,43 @@ async function upload(file) {
 }
 
 function sender() {
-  el("h1", { textContent: "سيب لها هدية 🎁" });
+  el("h1", { textContent: "to your friend wiam🐤" });
   const box = title => { const s = el("section"); el("h3", { textContent: title }, s); return s; };
   const name = el("input", { placeholder: "اسمك (لازم)" }, box("اسمك "));
   const nb = name.parentElement;
-  const word = el("input", { placeholder: "باسورد ليكي (افتكروها علشان تشوفوا هي كتبتلكو إيه)" }, nb);
+  const word = el("input", { placeholder: "باسورد ليكي " }, nb);
   const see = el("button", { textContent: "شوفي هي كتبتلك إيه" }, nb);
   const reply = el("p", { className: "t", hidden: true }, nb);
   see.onclick = async () => {
-    if (!ready || !name.value.trim() || !word.value.trim()) return alert("اكتبي اسمك والباسورد بتاعتك.");
+    if (!ready || !name.value.trim() || !word.value.trim()) return alert("اكتبي اسمك والباسورد بتاعك.");
     try {
       const w = await getWish(keyOf(name.value, word.value));
       reply.textContent = w ? T + ":\n" + w : "لسه ما كتبتش، أو الاسم أو كلمة السر مختلفين.";
     } catch { reply.textContent = "فيه مشكلة في الاتصال، جرّب تاني."; }
     reply.hidden = false;
   };
-  el("p", { textContent: "اختاري اللي تحبيه من اللي تحت، ولو حاجة واحدة بس كفاية." });
+  el("p", { textContent: "مش شرط تحطوا كل حاجه بس حطوها عشان صاحبتكم (لو هتحطوا صور تبقى بحجاب عشان لو حد دخل او انا دخلت بالغلط (متخافوش مش هدخل بس ممكن يحصل اي حاجه))" });
   const msg = el("textarea", { rows: 4 }, box("رسالة 💌"));
   const files = el("input", { type: "file", multiple: true, accept: "image/*,video/*" }, box("صور وفيديوهات "));
-  const ys = box("لينكات يوتيوب ");
+  const picked = [], shown = el("div", { className: "grid" }, files.parentElement);
+  const draw = () => {
+    shown.textContent = "";
+    picked.forEach((f, i) => {
+      const card = el("figure", {}, shown);
+      el(f.type.startsWith("video") ? "video" : "img", { src: URL.createObjectURL(f), muted: true, playsInline: true }, card);
+      el("button", { textContent: "شيل ✖", type: "button", onclick: () => { picked.splice(i, 1); draw(); } }, card).style.aspectRatio = "auto";
+    });
+  };
+  files.onchange = () => { picked.push(...files.files); files.value = ""; draw(); };
+  el("p", { textContent:"تقدر تختار كذا مرة، وكل اللي تختاره بيتضاف " }, files.parentElement);
+  const ys = box("لينكات يوتيوب 🎶💃");
   const links = [1, 2, 3].map(i => el("input", { type: "url", placeholder: "لينك " + i, dir: "ltr" }, ys));
   const vs = box("فويس 🎤🐣");
   const rec = el("button", { textContent: "ابدأ التسجيل" }, vs);
   const player = el("audio", { controls: true, hidden: true }, vs);
   let recorder, voice;
   rec.onclick = async () => {
-    if (!word.value.trim()) return status.textContent = "اكتبي الباسورد.";
+    if (!word.value.trim()) return status.textContent = "اكتب باسورد ليكي.";
     if (recorder?.state === "recording") return recorder.stop();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -87,30 +101,30 @@ function sender() {
       recorder.start(); rec.textContent = "وقّف التسجيل";
     } catch { alert("اسمح للموقع يستخدم المايك، وافتح اللينك من Chrome أو Safari."); }
   };
-  const send = el("button", { textContent: "ابعت الهدية 🚀" });
+  const send = el("button", { textContent: "ابعتي الهدية " });
   const status = el("p");
   send.onclick = async () => {
-    const list = [...files.files], yt = links.map(i => i.value.trim()).filter(Boolean);
+    const list = [...picked], yt = links.map(i => i.value.trim()).filter(Boolean);
     if (!ready) return status.textContent = "الموقع لسه متوصلش بقاعدة البيانات.";
-    if (!name.value.trim()) return status.textContent = "اكتب اسمك الأول.";
-    if (recorder?.state === "recording") return status.textContent = "وقّف التسجيل الأول.";
-    if (!msg.value.trim() && !list.length && !yt.length && !voice) return status.textContent = "ضيف حاجة واحدة على الأقل.";
+    if (!name.value.trim()) return status.textContent = "اكتبي اسمك الأول.";
+    if (recorder?.state === "recording") return status.textContent = "وقّفي التسجيل الأول.";
+    if (!msg.value.trim() && !list.length && !yt.length && !voice) return status.textContent = "ضيفي حاجة واحدة على الأقل.";
     if (yt.some(u => !ytId(u))) return status.textContent = "فيه لينك يوتيوب مش مظبوط.";
     if (list.some(f => f.size > 50e6)) return status.textContent = "فيه ملف أكبر من 50 ميجا، قصّره أو حطه يوتيوب.";
-    send.disabled = true; status.textContent = "بيترفع... بدون غياء متقفلوش الصفحه🙃.";
+    send.disabled = true; status.textContent = "بيترفع... ما تقفلش الصفحة.";
     try {
       const media = [];
       for (const f of list) media.push(await upload(f));
       const data = { msg: msg.value.trim(), media, yt, voice: voice ? (await upload(voice)).url : null, key: keyOf(name.value, word.value) };
       const { error } = await sb.from("gifts").insert({ name: name.value.trim(), data });
       if (error) throw error;
-      app.textContent = ""; el("h1", { textConten: "الهديه وصلت يا هبله(كلكوا هبل كدا كدا 🙃)" });
+      app.textContent = ""; el("h1", { textContent: "هديتك وصلت، شكرًا! 🥹💖" });
     } catch (e) { send.disabled = false; status.textContent = "محصلش إرسال، جرّب تاني. " + e.message; }
   };
 }
 
 function viewer() {
-  el("h1", { textContent: "كل سنة وانتي طيبهععع" });
+  el("h1", { textContent: "كل سنة وإنتي طيبة 🎂🥳" });
   const open = el("button", { textContent: "افتحي الهدية 🎀" });
   const status = el("p");
   open.onclick = async () => {
@@ -130,15 +144,16 @@ function viewer() {
 }
 
 function home(people) {
-  app.textContent = ""; el("h1", { textContent: "احنا بنحبك اوي🐥" });
-  Object.keys(people).forEach(n => el("button", { textContent: "🧸 " + n, onclick: () => person(n, people) }));
+  app.textContent = ""; el("h1", { textContent: "احنا بنحبببك🐥" });
+  const grid = el("div", { className: "grid" });
+  Object.keys(people).forEach(n => el("button", { textContent: "🧸 " + n, onclick: () => person(n, people) }, grid));
 }
 
 function person(n, people) {
   app.textContent = "";
   el("button", { textContent: "رجوع للأسماء", onclick: () => home(people) });
   el("h1", { textContent: n });
-  const all = people[n], nav = el("div"), out = el("div");
+  const all = people[n], nav = el("div", { className: "grid" }), out = el("div");
   const text = t => t && el("p", { className: "t", textContent: t }, out);
   const tabs = {
     "الرسالة": d => text(d.msg),
@@ -178,7 +193,7 @@ async function wishes(all, out) {
   };
 }
 
-location.hash === "#wiam" ? viewer() : sender();
+location.hash === "#baby" ? viewer() : sender();
 onhashchange = () => location.reload();
 </script>
 </body>
