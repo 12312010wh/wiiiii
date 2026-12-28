@@ -77,7 +77,7 @@ function sender() {
   };
   files.onchange = () => { picked.push(...files.files); files.value = ""; draw(); };
   el("p", { textContent:"تقدر تختار كذا مرة، وكل اللي تختاره بيتضاف " }, files.parentElement);
-  const ys = box("لينكات يوتيوب 🎶💃");
+  const ys = box("لينكات يوتيوب ");
   const links = [1, 2, 3].map(i => el("input", { type: "url", placeholder: "لينك " + i, dir: "ltr" }, ys));
   const vs = box("فويس 🎤🐣");
   const rec = el("button", { textContent: "ابدأ التسجيل" }, vs);
