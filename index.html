@@ -21,6 +21,33 @@ p.t{white-space:pre-wrap;background:#ffe6ee;padding:14px;border-radius:12px}
 .grid button{aspect-ratio:1;margin:0;border-radius:18px;overflow-wrap:anywhere}
 .grid figure{margin:0}.grid figure img,.grid figure video{aspect-ratio:1;object-fit:cover}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Playpen+Sans+Arabic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* شكل كشكول معمول بالإيد */
+body{background:#fdfcf7 repeating-linear-gradient(transparent 0 31px,#cfe0ee 31px 32px);color:#2f2a3a;font-family:"Playpen Sans Arabic",Tajawal,sans-serif;min-height:100vh}
+main{padding-bottom:110px}
+h1{font-family:"Aref Ruqaa",serif;color:#a3245a;transform:rotate(-1.5deg)}
+h3{font-family:"Aref Ruqaa",serif;font-size:24px;color:#2f2a3a}
+section{position:relative;background:#fff;border:1px solid #e4ddd0;padding:22px 16px 16px;margin:26px 0;box-shadow:2px 3px 0 #e9e2d3;transform:rotate(-.5deg)}
+section:nth-of-type(even){transform:rotate(.6deg)}
+section::before{content:"";position:absolute;top:-11px;right:38%;width:90px;height:24px;background:#f4d35ecc;transform:rotate(-3deg)}
+section:nth-of-type(even)::before{background:#9fd3c7cc;right:12%;transform:rotate(4deg)}
+input,textarea{border:0;border-bottom:2px solid #2f2a3a;border-radius:0;background:transparent;color:#2f2a3a}
+textarea{border:2px solid #2f2a3a;border-radius:3px 14px 4px 12px}
+button{font-family:"Playpen Sans Arabic",Tajawal,sans-serif;background:#ffd9a0;color:#2f2a3a;border:2px solid #2f2a3a;border-radius:14px 5px 16px 6px;box-shadow:3px 3px 0 #2f2a3a}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #2f2a3a}
+button.on{background:#a3245a;color:#fff}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #2a7f9e;outline-offset:2px}
+p.t{background:#fff3b0;border-radius:2px;box-shadow:2px 3px 0 #e3d58a}
+img,video,iframe{border-radius:3px}
+.grid button{border-radius:8px 18px 6px 16px;background:#fff;transform:rotate(-2deg)}
+.grid button:nth-child(even){transform:rotate(2deg)}
+.grid button.on{background:#a3245a}
+.grid figure{background:#fff;padding:6px;box-shadow:2px 3px 8px #0002}
+#player{position:fixed;bottom:10px;left:10px;right:10px;max-width:420px;margin:auto;z-index:9;display:flex;direction:ltr;align-items:center;gap:6px;background:#fff;border:2px solid #2f2a3a;border-radius:16px 6px 18px 8px;padding:6px 8px;box-shadow:3px 3px 0 #2f2a3a}
+#player button{flex:none;margin:0;padding:6px 10px;box-shadow:none}
+#player span{flex:1;min-width:0;text-align:center;font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+</style>
 </head>
 <body>
 <main id="app"></main>
@@ -63,7 +90,7 @@ function sender() {
     } catch { reply.textContent = "فيه مشكلة في الاتصال، جرّب تاني."; }
     reply.hidden = false;
   };
-  el("p", { textContent: "مش شرط تحطوا كل حاجه بس حطوها عشان صاحبتكم (لو هتحطوا صور تبقى بحجاب عشان لو حد دخل او انا دخلت بالغلط (متخافوش مش هدخل بس ممكن يحصل اي حاجه))" });
+  el("p", { textContent: "مش شرط تحطوا كل حاجه بس حطوها عشان صاحبتكم " });
   const msg = el("textarea", { rows: 4 }, box("رسالة 💌"));
   const files = el("input", { type: "file", multiple: true, accept: "image/*,video/*" }, box("صور وفيديوهات "));
   const picked = [], shown = el("div", { className: "grid" }, files.parentElement);
@@ -193,8 +220,60 @@ async function wishes(all, out) {
   };
 }
 
-location.hash === "#baby" ? viewer() : sender();
+location.hash === "#wiam" ? viewer() : sender();
 onhashchange = () => location.reload();
+</script>
+<script>
+// ===== موسيقى الخلفية: حط أسماء ملفاتك أو لينكات mp3 مباشرة هنا =====
+const MUSIC = [
+  "Mahmoud El Esseily - Kol Sana _ Wadi Degla.mp3",
+  "Disclosure_ Kehlani.mp3",
+  "Disclosure_ Kehlaniii.mp3",
+  "Taylor Swift – 22.mp3",
+];
+// ===========================================================
+(() => {
+  if (location.hash !== "#wiam") return; // الموسيقى في رابط #baby بس
+  const bg = Object.assign(new Audio(MUSIC[0]), { volume: 0.35 });
+  let song = 0, failed = 0;
+  const btn = Object.assign(document.createElement("button"), { type: "button", textContent: "🔊", title: "الموسيقى" });
+  btn.style.cssText = "position:fixed;bottom:12px;left:12px;z-index:9";
+  document.body.appendChild(btn);
+  let on = true, recording = false;
+  const sync = () => {
+    const busy = recording || [...document.querySelectorAll("video,audio")].some(m => !m.paused && !m.muted);
+    if (on && !busy) bg.play().catch(() => {}); else bg.pause();
+    btn.textContent = on ? "🔊" : "🔇";
+  };
+  // لما أغنية تخلص تشتغل اللي بعدها، وبعد الأخيرة يرجع للأولى
+  const next = () => { song = (song + 1) % MUSIC.length; bg.src = MUSIC[song]; sync(); };
+  bg.onended = next;
+  bg.onplaying = () => { failed = 0; };
+  bg.onerror = () => { if (++failed < MUSIC.length) next(); }; // لو ملف مش موجود يعدّي للي بعده
+  // ===== إضافة: شريط الأغاني (السابق / التالي / اسم الأغنية) =====
+  const bar = Object.assign(document.createElement("div"), { id: "player" });
+  const title = Object.assign(document.createElement("span"), { dir: "auto" });
+  const skip = (label, text, step) => Object.assign(document.createElement("button"), {
+    type: "button", textContent: text, title: label, ariaLabel: label,
+    onclick: () => { failed = 0; on = true; song = (song + step + MUSIC.length) % MUSIC.length; bg.src = MUSIC[song]; sync(); }
+  });
+  const showName = () => { title.textContent = "🎵 " + MUSIC[song].split("/").pop().replace(/\.mp3$/i, "").replaceAll("_", " "); };
+  btn.style.cssText = ""; // زرار الصوت بقى جوه الشريط
+  bar.append(skip("الأغنية اللي قبلها", "⏮", -1), btn, skip("الأغنية اللي بعدها", "⏭", 1), title);
+  document.body.appendChild(bar);
+  bg.addEventListener("loadstart", showName);
+  showName();
+  btn.onclick = () => { if (!(on && bg.paused)) on = !on; };
+  // توقف الموسيقى وقت تسجيل الفويس
+  document.addEventListener("click", e => {
+    const t = e.target.textContent;
+    if (t === "ابدأ التسجيل" || t === "سجّل من الأول") { recording = true; bg.pause(); }
+    if (t === "وقّف التسجيل") recording = false;
+  }, true);
+  // المتصفح مش بيشغّل صوت غير بعد أول ضغطة
+  document.addEventListener("click", () => { sync(); setTimeout(sync, 200); });
+  ["play", "pause", "ended"].forEach(ev => document.addEventListener(ev, sync, true));
+})();
 </script>
 </body>
 </html>
