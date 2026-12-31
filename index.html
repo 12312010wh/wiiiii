@@ -110,6 +110,18 @@ function sender() {
   const rec = el("button", { textContent: "ابدأ التسجيل" }, vs);
   const player = el("audio", { controls: true, hidden: true }, vs);
   let recorder, voice;
+  // ===== إضافة: رفع فويس جاهز بدل التسجيل =====
+  el("p", { textContent: "أو ضيف فويس متسجل من قبل كده" }, vs);
+  const audioFile = el("input", { type: "file", accept: "audio/*,.m4a,.mp3,.ogg,.opus,.wav" }, vs);
+  audioFile.onchange = () => {
+    const f = audioFile.files[0];
+    if (!f) return;
+    const problem = recorder?.state === "recording" ? "وقّف التسجيل الأول." : f.size > 50e6 ? "الفويس أكبر من 50 ميجا." : "";
+    if (problem) { audioFile.value = ""; return alert(problem); }
+    voice = f;
+    player.src = URL.createObjectURL(f); player.hidden = false;
+  };
+  rec.addEventListener("click", () => { audioFile.value = ""; });
   rec.onclick = async () => {
     if (!word.value.trim()) return status.textContent = "اكتب باسورد ليكي.";
     if (recorder?.state === "recording") return recorder.stop();
