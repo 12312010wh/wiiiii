@@ -63,7 +63,56 @@ const app = document.getElementById("app");
 const el = (tag, props = {}, parent = app) => parent.appendChild(Object.assign(document.createElement(tag), props));
 const ready = URL_.startsWith("https://");
 const sb = ready ? supabase.createClient(URL_, KEY) : null;
-const getWish = async k => { const { data, error } = await sb.rpc("get_wish", { k }); if (error) throw error; return data || ""; };
+// ===== أوفلاين ومزامنة =====
+const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch { return null; } };
+const rpcSet = async (k, t) => { const { error } = await sb.rpc("set_wish", { k, t }); if (error) throw error; };
+let flushing;
+const flush = () => flushing ||= (async () => {
+  for (const [k, t] of Object.entries(store("pending") || {})) {
+    await rpcSet(k, t);
+    const p = store("pending"); if (p[k] === t) { delete p[k]; store("pending", p); }
+  }
+})().finally(() => flushing = null);
+const getWish = async k => {
+  await flush().catch(() => {});
+  const waiting = (store("pending") || {})[k];
+  if (waiting !== undefined) return waiting;
+  const { data, error } = await sb.rpc("get_wish", { k });
+  if (!error) { store("w:" + k, data || ""); return data || ""; }
+  const saved = store("w:" + k); if (saved !== null) return saved; throw error;
+};
+async function getGifts() {
+  const { data, error } = await sb.from("gifts").select("name,data").order("id");
+  if (!error) { store("gifts", data); return data; }
+  const saved = store("gifts"); if (saved) return saved; throw error;
+}
+async function saveMedia(rows) {
+  const cache = await caches.open("media");
+  let missing = 0;
+  for (const u of rows.flatMap(r => [...r.data.media.map(m => m.url), r.data.voice]).filter(Boolean)) {
+    try { if (!await cache.match(u)) await cache.add(u); } catch { missing++; }
+  }
+  return missing;
+}
+const badge = t => { let b = document.getElementById("sync"); if (!b) { b = el("div", { id: "sync" }, document.body); b.style.cssText = "position:fixed;top:4px;left:4px;font-size:12px;background:#fff3b0;padding:2px 8px;border-radius:8px;z-index:10"; } b.textContent = t; };
+async function sync() {
+  if (!sb || location.hash !== "#wiam") return;
+  try {
+    await flush();
+    const rows = await getGifts();
+    for (const k of new Set(rows.map(r => r.data.key))) await getWish(k);
+    if (!navigator.onLine) return badge("أوفلاين");
+    badge("بيتحفظ على الموبايل...");
+    badge(await saveMedia(rows) ? "فيه ملفات لسه ما اتحفظتش" : "الهدايا اتحفظت ✓");
+  } catch { badge("أوفلاين"); }
+}
+addEventListener("online", sync);
+if (location.hash === "#wiam") {
+  document.head.insertAdjacentHTML("beforeend", '<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#a3245a">');
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+}
+navigator.storage?.persist?.();
+navigator.serviceWorker?.ready.then(sync);
 const ytId = u => (u.match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/) || [])[1];
 
 async function upload(file) {
@@ -171,9 +220,7 @@ function viewer() {
     let data;
     try {
       status.textContent = "لحظة...";
-      const res = await sb.from("gifts").select("name,data").order("id");
-      if (res.error) throw res.error;
-      data = res.data;
+      data = await getGifts();
     } catch { return status.textContent = "فيه مشكلة في الاتصال، جرّبي تاني."; }
     if (!data.length) return status.textContent = "لسه مفيش هدايا.";
     const people = {};
@@ -223,11 +270,11 @@ async function wishes(all, out) {
   } catch { box.placeholder = "فيه مشكلة في الاتصال، دوسي على التبويب تاني."; }
   save.onclick = async () => {
     try {
-      for (const k of keys) {
-        const { error } = await sb.rpc("set_wish", { k, t: box.value.trim() });
-        if (error) throw error;
-      }
-      save.textContent = "اتحفظ";
+      const p = store("pending") || {};
+      keys.forEach(k => p[k] = box.value.trim());
+      store("pending", p);
+      try { await flush(); save.textContent = "اتحفظ"; }
+      catch { save.textContent = "اتحفظ على الموبايل، وهيتبعت لما النت يرجع"; }
     } catch { save.textContent = "محصلش حفظ، جرّبي تاني"; }
   };
 }
